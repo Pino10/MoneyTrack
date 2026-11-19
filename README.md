@@ -26,3 +26,8 @@ Pushes to `main` that change `web/` are published to GitHub Pages by `.github/wo
 
 ## Licence
 MIT.
+
+
+## v10.4
+
+Cash (safe to spend today and a 30 day forecast with a what-if slider), Loans ledger built from Loan and Debt entries, pay cycle mode (count the month from payday), Compare with a year in review, Find and edit with bulk recategorise, rename, move and delete (with undo), Net worth across profiles, and a purchase Planner. Realism pass: tilt and glare on cards, glass tube progress bars, ink ripples, and savings jars.

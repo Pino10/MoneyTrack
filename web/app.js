@@ -59,7 +59,7 @@ del:'<path d="M21 5H9l-6 7 6 7h12z"/><path d="M13 9.5l4 5M17 9.5l-4 5"/>'
 const ico=(n,s=22)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[n]||''}</svg>`;
 const WTYPES=[['bank','Bank account'],['card','Card'],['mobileMoney','Mobile money'],['cash','Cash at hand'],['savings','Savings'],['invest','Investment']];
 const DAY=864e5;
-const VER='10.3';
+const VER='10.4';
 const SXB=`<button class="sx" data-close aria-label="Close">${ico('x',18)}</button>`;
 const VW=()=>P().wallets.filter(w=>!w.hidden);
 
@@ -104,7 +104,7 @@ function autoCard(){if(!window.showSaveFilePicker)return`<p class="sm" style="li
 const DOCK=()=>{const a=rc()?[['i','Deposit','down','var(--inc)'],['e','Withdraw','up','var(--exp)']]:[['e','Expense','up','var(--exp)'],['i','Income','down','var(--inc)']];return`<div class="dock rise" style="--i:2">${a.map(([k,n,ic,c])=>`<button class="g" data-act="qa" data-v="${k}" style="--c:${c}"><i>${ico(ic,20)}</i><span>${n}</span></button>`).join('')}<button class="g" data-act="qa" data-v="t" style="--c:var(--a2)"><i>${ico('swap',20)}</i><span>Transfer</span></button><button class="g" data-act="story" style="--c:var(--a3)"><i>${ico('play',18)}</i><span>Story</span></button></div>`};
 function budgetCard(a){if(rc())return'';const b=P().bud||{};const keys=Object.keys(b);
  if(!keys.length)return card('Budget','<p class="sm" style="line-height:1.5;margin-bottom:12px">Set a monthly limit and always know what you can still spend.</p><button class="btn soft" data-act="budget">Set a budget</button>',{i:3});
- const now=new Date(),dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),left=dim-now.getDate()+1;const sp=Object.fromEntries(a.cats.map(x=>[x.k,x.v]));let top='';
+ const now=new Date(),C=CYC(),dim=C?C.len:new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),left=C?C.left:dim-now.getDate()+1;const sp=Object.fromEntries(a.cats.map(x=>[x.k,x.v]));let top='';
  if(b.ALL){const rem=b.ALL-a.spent,f=a.spent/b.ALL;top=`<div class="bgt"><div><span class="sm">${rem>=0?'Left this month':'Over budget by'}</span><b class="${rem<0?'exp':''}">${money(Math.abs(rem))}</b></div>${pr(f,f>1?'var(--exp)':f>.8?'var(--a3)':'var(--inc)',(f>9.99?'999+':Math.round(f*100))+'%')}</div><p class="sm" style="margin-bottom:6px">${rem>0?`About ${money(rem/left)} a day for ${left} more ${left===1?'day':'days'}.`:`${money(a.spent)} of ${money(b.ALL)} used.`}</p>`}
  const rows=keys.filter(k=>k!=='ALL').map(k=>({k,b:b[k],v:sp[k]||0})).sort((x,y)=>y.v/y.b-x.v/x.b).slice(0,5).map(r=>{const f=r.v/r.b;const col=f>1?'var(--exp)':f>.8?'var(--a3)':(COLORS[r.k]||'var(--a1)');return`<div class="bgr"><div><span>${esc(cat(r.k).name)}</span><span class="${f>1?'exp':''}">${compact(r.v)} / ${compact(r.b)}</span></div>${trk(f,col)}</div>`}).join('');
  return card('Budget',top+rows,{i:3,a:'budget',al:'Edit'})}
@@ -426,8 +426,9 @@ const isSave=t=>!rc()&&t.k==='e'&&t.c==='SV'&&inCur(t);
 const isLoan=t=>!rc()&&t.k==='i'&&t.c==='LR'&&inCur(t);
 const colorOf=k=>rc()?PAL[Math.max(0,P().wallets.findIndex(w=>w.id===k))%PAL.length]:(COLORS[k]||'#8e8e93');
 const nameOf=k=>rc()?((WM()[k]||{}).name||'Plan'):cat(k).name;
+const CYC=o=>(S.set&&S.set.cyc==='pay'&&window.__px&&!rc())?window.__px.cycle(o):null;
 function range(p){const now=new Date(),td=sd(now);let from,to=td+DAY;
- if(p==='m')from=new Date(now.getFullYear(),now.getMonth(),1).getTime();
+ if(p==='m'){from=new Date(now.getFullYear(),now.getMonth(),1).getTime();const C=CYC();if(C)from=C.from}
  else if(p==='q')from=td-89*DAY;
  else if(p==='y')from=new Date(now.getFullYear(),0,1).getTime();
  else from=P().txns.length?sd(Math.min(...P().txns.map(t=>t.t))):td-29*DAY;
@@ -458,7 +459,7 @@ function balSeries(ids,n,unit){
  const delta=Array(n).fill(0);
  for(const t of P().txns){let net=0;if(t.k==='i'&&set.has(t.w))net=t.a;else if(t.k==='e'&&set.has(t.w))net=-t.a;else if(t.k==='t'){if(set.has(t.w))net-=t.a;if(set.has(t.to))net+=t.a}if(!net)continue;const i=idx(t.t);if(i>=0&&i<n)delta[i]+=net}
  const out=Array(n).fill(0);let run=curB;for(let i=n-1;i>=0;i--){out[i]=run;run-=delta[i]}return out}
-function cumulative(){const now=new Date(),y=now.getFullYear(),m=now.getMonth();const dim=new Date(y,m+1,0).getDate();const cu=Array(dim).fill(0),pv=Array(dim).fill(0);const a=new Date(y,m,1).getTime(),b=new Date(y,m+1,1).getTime(),pa=new Date(y,m-1,1).getTime();for(const t of P().txns){if(!isSpend(t))continue;if(t.t>=a&&t.t<b)cu[new Date(t.t).getDate()-1]+=t.a;else if(t.t>=pa&&t.t<a){const d=new Date(t.t).getDate()-1;if(d<dim)pv[d]+=t.a}}for(let i=1;i<dim;i++){cu[i]+=cu[i-1];pv[i]+=pv[i-1]}return{cur:cu.slice(0,now.getDate()),prv:pv,dim}}
+function cumulative(){const now=new Date(),y=now.getFullYear(),m=now.getMonth();const C=CYC(),Cp=C?CYC(1):null;const dim=C?C.len:new Date(y,m+1,0).getDate();const cu=Array(dim).fill(0),pv=Array(dim).fill(0);const a=C?C.from:new Date(y,m,1).getTime(),b=C?C.to:new Date(y,m+1,1).getTime(),pa=C?(Cp?Cp.from:a-30*DAY):new Date(y,m-1,1).getTime();const di=t=>C?Math.floor((t-(t>=a?a:pa))/DAY):new Date(t).getDate()-1;for(const t of P().txns){if(!isSpend(t))continue;if(t.t>=a&&t.t<b){const d=di(t.t);if(d>=0&&d<dim)cu[d]+=t.a}else if(t.t>=pa&&t.t<a){const d=di(t.t);if(d>=0&&d<dim)pv[d]+=t.a}}for(let i=1;i<dim;i++){cu[i]+=cu[i-1];pv[i]+=pv[i-1]}return{cur:cu.slice(0,C?C.day:now.getDate()),prv:pv,dim}}
 
 /* ---------- chart builders ---------- */
 const WAVEP='M0 16 Q150 0 300 16 T600 16 T900 16 T1200 16 V40 H0Z';
@@ -491,7 +492,7 @@ function chrome(){const p=P();document.documentElement.dataset.kind=p.kind;$('#p
  document.querySelectorAll('.tl').forEach(s=>{if(s.parentNode.dataset.tn==='wallets')s.textContent=LB().wal});
  const l=$('#lens');if(TABIDX[TAB]!=null){l.style.opacity=1;l.style.setProperty('--i',TABIDX[TAB])}else l.style.opacity=0}
 function setTab(t){TAB=t;render();const a=$('#app');if(a)a.scrollTop=0}
-function render(){const v=view();if(!v)return;ensureColors();chrome();const f={today:vToday,wallets:vWallets,insights:vInsights,history:vHistory,settings:vSettings,cats:vCats,goals:vGoals,debts:vDebts,subs:vSubs,awards:vAwards}[TAB];v.innerHTML=f();play(v)}
+function render(){const v=view();if(!v)return;ensureColors();chrome();const px=window.__px||{views:{}};const f=Object.assign({today:vToday,wallets:vWallets,insights:vInsights,history:vHistory,settings:vSettings,cats:vCats,goals:vGoals,debts:vDebts,subs:vSubs,awards:vAwards},px.views)[TAB];v.innerHTML=f();play(v);if(px.after)px.after(TAB,v)}
 const ttl=(sub,t)=>`<div class="ttl rise"><small>${sub}</small><h1>${t}</h1></div>`;
 
 function txRow(t,mx){const w=WM()[t.w],c=cat(t.k==='t'?'TX':t.c);let title,sub,amt,cls='',code=t.c;
@@ -530,7 +531,7 @@ function todayDaily(g,date){
  const wmax=Math.max(1,...wb.map(x=>x.vals[0]));
  const cu=cumulative();const top=a.cats.slice(0,5);const tm=top.length?top[0].v:1;
  const recs=P().txns.slice().sort((x,y)=>y.t-x.t).slice(0,6);const rmx=Math.max(1,...recs.map(t=>t.a));
- const left=heroCard(LB().tot,total,ser,lv,pills,hst([['Spent today',compact(wk.days[td]||0)],['Last 7 days',compact(wk.spent)],['This month',compact(a.spent)]]))+DOCK()+quickCard()+noteCard()+budgetCard(a)+stripHtml(false)+
+ const left=heroCard(LB().tot,total,ser,lv,pills,hst([['Spent today',compact(wk.days[td]||0)],['Last 7 days',compact(wk.spent)],['This month',compact(a.spent)]]))+(window.__px?__px.cash():'')+DOCK()+quickCard()+noteCard()+budgetCard(a)+(window.__px?__px.tools():'')+stripHtml(false)+
  card('This month',`<div class="flex">${rings([{f:a.earned/mxr,c:'var(--inc)'},{f:a.spent/mxr,c:'var(--exp)'},{f:a.saved/mxr,c:'var(--sav)'}])}<div class="rgl"><div style="--c:var(--inc)"><i></i><p><span>Earned</span><b class="inc" data-cu="${a.earned}" data-mode="compact" data-cur="${c}">${compact(a.earned)}</b></p></div><div style="--c:var(--exp)"><i></i><p><span>Spent</span><b class="exp" data-cu="${a.spent}" data-mode="compact" data-cur="${c}">${compact(a.spent)}</b></p></div><div style="--c:var(--sav)"><i></i><p><span>Saved</span><b class="sav" data-cu="${a.saved}" data-mode="compact" data-cur="${c}">${compact(a.saved)}</b></p></div></div></div>`,{i:3,a:'tab',av:'insights',al:'Insights'});
  const right=pulseCard()+comingCard()+goalsCard()+debtsCard()+awardsCard()+card('Recent',recs.length?recs.map(t=>txRow(t,rmx)).join(''):'<p class="sm">No entries yet. Tap + to add one.</p>',{i:8,a:'tab',av:'history',al:'See all'})+card('Last 7 days',barsHtml(wb,{h:120,w:26}).replace(/<em>/g,'<em>')+`<p class="sm" style="margin-top:10px">Today: <b style="color:var(--fg)">${money(wk.days[td]||0)}</b> · average ${money(wk.spent/7)} a day</p>`,{i:4}).replace('style="height:120px"','style="height:120px"')+
  card('Spending pace',paceSvg(cu)+`<div class="sm" style="display:flex;justify-content:space-between;margin-top:8px"><span>Solid: this month</span><span>Dashed: last month</span></div>`,{i:5})+
@@ -581,7 +582,7 @@ let FLOW='e';
 const inFlow=t=>FLOW==='e'?(isSpend(t)||(S.set.incl&&isSave(t))):(isEarn(t)||(S.set.incl&&isLoan(t)));
 function flowData(from,to){const m={};let tot=0,n=0;for(const t of P().txns){if(t.t<from||t.t>=to||!inFlow(t))continue;m[t.c]=(m[t.c]||0)+t.a;tot+=t.a;n++}return{tot,n,cats:Object.entries(m).map(([k,v])=>({k,v})).sort((a,b)=>b.v-a.v)}}
 function flowMonths(n){const now=new Date(),o=[];for(let i=n-1;i>=0;i--){const a=new Date(now.getFullYear(),now.getMonth()-i,1),b=new Date(now.getFullYear(),now.getMonth()-i+1,1);const by={};let tot=0;for(const t of P().txns){if(t.t>=a.getTime()&&t.t<b.getTime()&&inFlow(t)){by[t.c]=(by[t.c]||0)+t.a;tot+=t.a}}o.push({l:MONTHS[a.getMonth()].slice(0,3),tot,by})}return o}
-function prevRange(p,r){const len=r.to-r.from;if(p==='a')return null;if(p==='m'){const d=new Date(r.from);return{from:new Date(d.getFullYear(),d.getMonth()-1,1).getTime(),to:r.from}}if(p==='y'){const d=new Date(r.from);return{from:new Date(d.getFullYear()-1,0,1).getTime(),to:r.from}}return{from:r.from-len,to:r.from}}
+function prevRange(p,r){const len=r.to-r.from;if(p==='a')return null;if(p==='m'){const C=CYC(1);if(C)return{from:C.from,to:r.from};const d=new Date(r.from);return{from:new Date(d.getFullYear(),d.getMonth()-1,1).getTime(),to:r.from}}if(p==='y'){const d=new Date(r.from);return{from:new Date(d.getFullYear()-1,0,1).getTime(),to:r.from}}return{from:r.from-len,to:r.from}}
 function vFlow(){
  const r=range(PER),d=flowData(r.from,r.to),c=cur(),exp=FLOW==='e';const prg=prevRange(PER,r);const pd=prg?flowData(prg.from,prg.to):null;
  const col=exp?'var(--exp)':'var(--inc)';const fm=flowMonths(12),f6=fm.slice(-6);
@@ -731,7 +732,7 @@ function vSettings(){
  <div class="sbtns" style="margin:14px 0 0"><button class="btn soft" data-act="profiles">Switch profile</button><button class="btn soft" data-act="manage" data-id="${p.id}">Rename or delete</button></div></section>`+
  (UPD?`<button class="g card updc rise" data-act="refresh" style="--i:1"><b>New version ready</b><span>Tap to update now. Your data stays.</span></button>`:'')+
  `<div class="sgrp rise" style="--i:2"><div class="sgt">Your tools</div><div class="stiles">${tile('tab','savings','#f59e0b','Goals',gn?gn+(gn===1?' goal':' goals'):'Save for something','goals')}${tile('tab','swap','#10b981','Debts',dn?dn+' open':'Owed and owing','debts')}${tile('tab','list','#ec4899','Subscriptions',sn?sn+' repeating':'Monthly bills','subs')}${tile('tab','check','#6366f1','Achievements','Level '+pg.lvl,'awards')}${tile('tpls','plus','#0ea5e9','Templates',tn?tn+' saved':'One-tap entries')}${tile('report','chart','#8b5cf6','Report','Share a summary')}</div></div>`+
- SG('Appearance',`<div class="sblk"><div class="lbl"><span>Theme</span></div><div class="seg">${[['auto','Auto'],['light','White'],['dark','Dark']].map(([k,v])=>`<button class="${st.theme===k?'on':''}" data-act="theme" data-v="${k}">${v}</button>`).join('')}</div></div><div class="sblk"><div class="lbl"><span>Style</span></div><div class="vibes2">${vibes.map(([k,nm,g])=>`<button class="vb2 ${cv===k?'on':''}" data-act="vibe" data-v="${k}"><i style="background:${g}"></i><span>${nm}</span></button>`).join('')}</div></div>`+SR('hide','eye','#64748b','Hide amounts',S.set.hide?'On. Balances show as dots':'Off. Tap the eye on any page'),3)+
+ (window.__px?__px.settings():'')+SG('Appearance',`<div class="sblk"><div class="lbl"><span>Theme</span></div><div class="seg">${[['auto','Auto'],['light','White'],['dark','Dark']].map(([k,v])=>`<button class="${st.theme===k?'on':''}" data-act="theme" data-v="${k}">${v}</button>`).join('')}</div></div><div class="sblk"><div class="lbl"><span>Style</span></div><div class="vibes2">${vibes.map(([k,nm,g])=>`<button class="vb2 ${cv===k?'on':''}" data-act="vibe" data-v="${k}"><i style="background:${g}"></i><span>${nm}</span></button>`).join('')}</div></div>`+SR('hide','eye','#64748b','Hide amounts',S.set.hide?'On. Balances show as dots':'Off. Tap the eye on any page'),3)+
  SG('This profile',(rc()?'':SR('budget','chart','#f59e0b','Monthly budget',p.bud&&Object.keys(p.bud).length?'Edit your limits':'Set limits for the month'))+SR('cats','list','#8b5cf6','Categories','Rename or add. Letters and numbers only')+SR('setup','plus','#6366f1','Guided setup','Add wallets, categories and a budget in a few taps')+`<div class="sblk"><div class="lbl"><span>Recurring entries</span></div>${recCard()}</div><div class="sblk"><div class="lbl"><span>Currency for ${esc(p.name)}</span></div><select class="field" id="curSel">${CURS.map(c=>`<option ${c===p.cur?'selected':''}>${c}</option>`).join('')}</select></div>`,4)+
  SG('Data and security',`<div class="sblk">${saveStatus()}</div>${SR('restore','down','#6366f1','Restore a backup','Pick your backup file. A CSV is added to this profile instead')}${SR('import','down','#0ea5e9','Import CSV','Your old app format. Duplicates are skipped')}${SR('export','up','#14b8a6','Export as CSV',n.toLocaleString()+' entries in '+esc(p.name))}<div class="sblk"><div class="lbl"><span>Auto-save to a file</span></div>${autoCard()}</div><div class="sblk"><div class="lbl"><span>App lock</span></div>${secCard()}</div>`,5)+
  SG('Danger zone',SR('wipe','del','#ef4444','Erase this profile','Removes its wallets and entries',{cls:'exp'})+SR('reset','del','#ef4444','Reset the whole app','Start fresh, then restore your backup file',{cls:'exp'}),6)+
@@ -1064,5 +1065,6 @@ try{if(!P().wallets.length&&!S.set.sw){S.set.sw=1;setTimeout(()=>openSetup('welc
 try{if(!S.set.lq){S.set.lq=1;S.set.vibe='liquid';save();applyTheme()}}catch(e){}
 const _ap=document.getElementById('app');if(_ap)_ap.addEventListener('scroll',()=>{const t=document.querySelector('.top');if(t)t.classList.toggle('stuck',_ap.scrollTop>6)},{passive:true});
 try{const q=new URLSearchParams(location.search);if(q.get('tab')==='goals')setTab('goals');const ad=q.get('add');if(ad){setTimeout(()=>openAdd(null,{k:ad}),300)}if(q.has('add')||q.has('tab'))history.replaceState(null,'',location.pathname)}catch(e){}
+window.__mtx=()=>({S:()=>S,P,BAL,VW,WM,cat,money,compact,nf,sd,ico,card,ttl,sheet,closeSheet,toast,dirty,render,analyze,isSpend,isEarn,rc,cur,COLORS,MONTHS,hbars,spark,donutHtml,barsHtml,gOf,gBal,GC,SG,SR,esc,setTab});
 window.__mt={restoreText,S:()=>S,P,importInto,render,setTab,save,dirty,switchProfile,exportCSV,load:()=>load(),shell};
 })();
