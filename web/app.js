@@ -59,7 +59,7 @@ del:'<path d="M21 5H9l-6 7 6 7h12z"/><path d="M13 9.5l4 5M17 9.5l-4 5"/>'
 const ico=(n,s=22)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[n]||''}</svg>`;
 const WTYPES=[['bank','Bank account'],['card','Card'],['mobileMoney','Mobile money'],['cash','Cash at hand'],['savings','Savings'],['invest','Investment']];
 const DAY=864e5;
-const VER='10.5';
+const VER='10.6';
 const SXB=`<button class="sx" data-close aria-label="Close">${ico('x',18)}</button>`;
 const VW=()=>P().wallets.filter(w=>!w.hidden);
 
@@ -426,6 +426,7 @@ const isSave=t=>!rc()&&t.k==='e'&&t.c==='SV'&&inCur(t);
 const isLoan=t=>!rc()&&t.k==='i'&&t.c==='LR'&&inCur(t);
 const colorOf=k=>rc()?PAL[Math.max(0,P().wallets.findIndex(w=>w.id===k))%PAL.length]:(COLORS[k]||'#8e8e93');
 const nameOf=k=>rc()?((WM()[k]||{}).name||'Plan'):cat(k).name;
+const PXW=(n,...a)=>{try{return window.__px?window.__px[n](...a):''}catch(e){return''}};
 const PX=n=>{try{return window.__px?window.__px[n]():''}catch(e){return''}};
 const CYC=o=>{try{return(S.set&&S.set.cyc==='pay'&&window.__px&&!rc())?window.__px.cycle(o):null}catch(e){return null}};
 function range(p){const now=new Date(),td=sd(now);let from,to=td+DAY;
@@ -568,8 +569,8 @@ function vWallets(){
  const top=`<section class="g card nw rise" style="--i:1"><div class="lbl"><span class="t">${L.tot}</span></div><div class="big fit" data-cu="${tot}" data-cur="${c}">${money(tot,c)}</div><div class="row2"><span class="pill ${dl>=0?'inc':'exp'}">${dl>=0?'▲':'▼'} ${compact(Math.abs(dl))} in 30 days</span><span class="pill">${ws.length} ${(ws.length===1?L.w1:L.wal).toLowerCase()}</span></div><div class="alloc">${same.map(w=>`<i style="flex:${Math.max(.02,Math.max(0,b[w.id])/pos)};background:${WCOL(w)}"></i>`).join('')}</div><div class="legend">${same.map(w=>`<span><i style="background:${WCOL(w)}"></i>${esc(w.name)} ${Math.round(Math.max(0,b[w.id])/pos*100)}%</span>`).join('')}</div></section>`;
  const cards=ws.slice().sort((x,y)=>b[y.id]-b[x.id]).map((w,i)=>{let inn=0,out=0;for(const t of P().txns){if(t.t<a.from)continue;if(t.k==='i'&&t.w===w.id&&t.c!=='AD')inn+=t.a;else if(t.k==='e'&&t.w===w.id&&t.c!=='AD')out+=t.a;else if(t.k==='t'){if(t.w===w.id)out+=t.a;if(t.to===w.id)inn+=t.a}}
   const col=WCOL(w);const s2=rc()?balSeries([w.id],12,'m'):balSeries([w.id],45,'d');const g=w.goal>0?Math.max(0,Math.min(1,b[w.id]/w.goal)):null;
-  return`<div class="pcw rise" style="--i:${i+2}">${payCard(w,{i,stat:{inn,out},spark:s2,cu:true,fit:true,cls:'big'})}${g!=null?`<div class="pcg"><span>${Math.round(g*100)}% of ${money(w.goal,w.cur)}</span>${trk(g,col)}</div>`:''}</div>`}).join('');
- return ttl(L.wal,'Your '+L.wal.toLowerCase())+top+netCard()+`<div class="wlist">${cards}</div><button class="btn soft rise" style="--i:9" data-act="newwallet">${ico('plus',18)} Add ${L.w1.toLowerCase()}</button>${hiddenCard()}`}
+  return`<div class="pcw rise" style="--i:${i+2}">${payCard(w,{i,stat:{inn,out},spark:s2,cu:true,fit:true,cls:'big'})}${g!=null?`<div class="pcg"><span>${Math.round(g*100)}% of ${money(w.goal,w.cur)}</span>${trk(g,col)}</div>`:''}${PXW('planMini',w)}</div>`}).join('');
+ return ttl(L.wal,'Your '+L.wal.toLowerCase())+top+netCard()+PXW('dueCard')+`<div class="wlist">${cards}</div><button class="btn soft rise" style="--i:9" data-act="newwallet">${ico('plus',18)} Add ${L.w1.toLowerCase()}</button>${hiddenCard()}`}
 function hiddenCard(){const hs=P().wallets.filter(w=>w.hidden);if(!hs.length)return'';return`<section class="g card rise" style="--i:10;margin-top:14px"><div class="lbl"><span class="t">Hidden (${hs.length})</span></div>${hs.map(w=>`<div class="row"><div class="wic">${ico(w.type,18)}</div><div class="m"><b>${esc(w.name)}</b><span>Not in totals or insights</span></div><button class="pill" data-act="unhide" data-id="${w.id}">Show</button></div>`).join('')}</section>`}
 
 function heatHtml(){const td=sd(Date.now());const an=analyze(td-34*DAY,td+DAY);const mx=Math.max(1,...Object.values(an.days));const first=new Date(td-34*DAY);const off=(first.getDay()+6)%7;
@@ -856,10 +857,10 @@ function openWallet(w){
  const b=BAL()[w.id];
  sheet(`<h2>${esc(w.name)}</h2><p class="sm" style="margin:-8px 0 14px">${(WTYPES.find(t=>t[0]===w.type)||[])[1]} · ${w.cur}</p>${payCard(w,{tag:'div',attrs:'',stat:wflow(w,range('m').from),cls:'big'})}<div class="hs3" style="margin:14px 0 4px"><div><span>In this month</span><b class="inc">${compact(wflow(w,range('m').from).inn,w.cur)}</b></div><div><span>Out this month</span><b class="exp">${compact(wflow(w,range('m').from).out,w.cur)}</b></div><div><span>Entries</span><b>${P().txns.filter(t=>t.w===w.id||t.to===w.id).length}</b></div></div>
  <button class="btn acc" id="wadd">${ico('plus',18)} Add entry</button><button class="btn soft" id="wxf">Transfer money</button>
- <div class="lbl" style="margin-top:20px"><span>Set actual balance</span></div><input class="field" id="wb" inputmode="decimal" placeholder="${nf(b)}"><button class="btn soft" id="wset" style="margin-top:10px">Match this balance</button><p class="sm" style="margin:8px 4px 0">Adds one adjustment entry so the balance equals what is really there.</p>
+ ${rc()?PXW('planForm',w):''}<div class="lbl" style="margin-top:20px"><span>Set actual balance</span></div><input class="field" id="wb" inputmode="decimal" placeholder="${nf(b)}"><button class="btn soft" id="wset" style="margin-top:10px">Match this balance</button><p class="sm" style="margin:8px 4px 0">Adds one adjustment entry so the balance equals what is really there.</p>
  ${rc()?`<div class="lbl" style="margin-top:20px"><span>Goal</span></div><input class="field" id="wg" inputmode="decimal" value="${w.goal||''}" placeholder="0.00"><button class="btn soft" id="wgs" style="margin-top:10px">Save goal</button>`:''}
  <button class="btn soft" id="whd" style="margin-top:20px">${ico('eye',18)} ${w.hidden?'Show in totals again':'Hide from totals and lists'}</button><p class="sm" style="margin:8px 4px 0">A hidden ${L.w1.toLowerCase()} stays in History but is left out of totals and insights.</p>
- <div class="lbl" style="margin-top:20px"><span>Rename</span></div><input class="field" id="wr" value="${esc(w.name)}" maxlength="40"><button class="btn soft" id="wren" style="margin-top:10px">Save name</button><div class="err" id="we"></div>${P().wallets.length>1?`<button class="btn soft" id="wmg" style="margin-top:20px">Merge into another ${L.w1.toLowerCase()}</button><p class="sm" style="margin:8px 4px 0">Moves every entry and the opening balance into the one you pick, then removes this one.</p>`:''}<button class="btn red" id="wdel" style="margin-top:20px">Delete ${L.w1.toLowerCase()}</button>${PAD}`,sh=>{
+ <div class="lbl" style="margin-top:20px"><span>Rename</span></div><input class="field" id="wr" value="${esc(w.name)}" maxlength="40"><button class="btn soft" id="wren" style="margin-top:10px">Save name</button><div class="err" id="we"></div>${P().wallets.length>1?`<button class="btn soft" id="wmg" style="margin-top:20px">Merge into another ${L.w1.toLowerCase()}</button><p class="sm" style="margin:8px 4px 0">Moves every entry and the opening balance into the one you pick, then removes this one.</p>`:''}<button class="btn red" id="wdel" style="margin-top:20px">Delete ${L.w1.toLowerCase()}</button>${PAD}`,sh=>{PXW('planBind',sh,w);
   $('#wadd',sh).onclick=()=>{closeSheet(true);openAdd(null,{w:w.id})};
   $('#wxf',sh).onclick=()=>{closeSheet(true);openAdd(null,{w:w.id,k:'t'})};
   $('#wset',sh).onclick=()=>{const v=parseFloat($('#wb',sh).value);if(isNaN(v)){toast('Type the real balance');return}const d=Math.round((v-b)*100)/100;if(!d){toast('Already matches');return}P().txns.push({id:uid(),t:Date.now(),k:d>0?'i':'e',c:'AD',a:Math.abs(d),m:'Balance adjustment',w:w.id,to:''});dirty();closeSheet();okAnim();render()};
@@ -1056,7 +1057,7 @@ document.addEventListener('click',e=>{if(e.target.id==='ib'&&dp){dp.prompt();dp=
 addEventListener('resize',()=>fitAll(document));
 
 /* ---------- boot ---------- */
-window.__mtx=()=>({S:()=>S,P,BAL,VW,WM,cat,money,compact,nf,sd,ico,card,ttl,sheet,closeSheet,toast,dirty,render,analyze,isSpend,isEarn,rc,cur,COLORS,MONTHS,hbars,spark,donutHtml,barsHtml,gOf,gBal,GC,SG,SR,esc,setTab});
+window.__mtx=()=>({openAdd,S:()=>S,P,BAL,VW,WM,cat,money,compact,nf,sd,ico,card,ttl,sheet,closeSheet,toast,dirty,render,analyze,isSpend,isEarn,rc,cur,COLORS,MONTHS,hbars,spark,donutHtml,barsHtml,gOf,gBal,GC,SG,SR,esc,setTab});
 PER=P().kind==='records'?'y':'m';runRec();applyTheme();shell();render();lockScreen();var HID=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){HID=Date.now();return}if(S.set.pin&&HID&&Date.now()-HID>60000)lockScreen();if(runRec()&&TAB!=='settings')render()});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){const had=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}});addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{}))}
 addEventListener('load',()=>setTimeout(checkUpdate,1500));document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});

@@ -225,6 +225,38 @@ function openNewPlan(name,target){const {sheet,esc,gOf,dirty,render,GC,toast,clo
   sh.querySelector('#pxs').onclick=()=>{const n=sh.querySelector('#pxn').value.trim().slice(0,30),t=parseFloat(sh.querySelector('#pxt').value);if(!n||!(t>0)){toast('Add a name and an amount');return}const d=new Date();d.setMonth(d.getMonth()+m);gOf().push({id:Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4),name:n,target:Math.round(t*100)/100,date:d.getTime(),c:GC[gOf().length%GC.length],created:Date.now(),done:null,log:[]});dirty();closeSheet();render();toast('Plan created')}})}
 function bindPlanner(root){root.querySelectorAll('[data-pxs]').forEach(sl=>sl.addEventListener('input',()=>{const id=sl.dataset.pxs,v=+sl.value,rem=+sl.dataset.rem;PLD[id]=v;const {money}=M();const v2=root.querySelector(`[data-pxv="${id}"]`);if(v2)v2.textContent=money(v);const e=root.querySelector(`[data-pxe="${id}"]`);if(e){const n=v>0?Math.ceil(rem/v):null;e.innerHTML=n!=null?`Done around <b>${new Date(Date.now()+n*30.4*D1).toLocaleDateString('en-GB',{month:'short',year:'numeric'})}</b> (${n} ${n===1?'month':'months'}).`:'Set an amount to see a date.'}}))}
 
+
+/* ---------- savings plans (start date, tenure, payment rhythm) ---------- */
+const addM=(t,k)=>{const d=new Date(t);return dom(d.getFullYear(),d.getMonth()+k,d.getDate())};
+const FREQ={m:['Monthly',1],q:['Quarterly',3],a:['Annual',12]};
+function wplan(w){const p=w&&w.plan;if(!p||!(p.a>0)||!(p.n>0)||!p.s)return null;const {P}=M();const step=(FREQ[p.f]||FREQ.m)[1];const cnt=Math.max(1,Math.floor(p.n/step));
+ const dates=Array.from({length:cnt},(_,k)=>addM(p.s,k*step));const now=Date.now();const due=dates.filter(d=>d<=now).length;const end=addM(p.s,p.n);
+ let paid=0;for(const t of P().txns){if(t.c==='AD'||t.t<p.s-D1)continue;if(t.k==='i'&&t.w===w.id)paid+=t.a;else if(t.k==='t'&&t.to===w.id)paid+=t.a}
+ const total=cnt*p.a,exp=due*p.a,behind=Math.max(0,exp-paid),ahead=Math.max(0,paid-exp),left=Math.max(0,total-paid),remaining=(cnt-due)*p.a;
+ const nextI=dates.findIndex(d=>d>now);const done=now>=end&&due>=cnt;
+ return{p,cnt,dates,due,end,paid,total,exp,behind,ahead,left,atEnd:paid+remaining,nextI,next:nextI>=0?dates[nextI]:null,done,started:p.s<=now,fp:Math.min(1,paid/total),days:Math.max(0,Math.ceil((end-now)/D1))}}
+function planMini(w){const q=wplan(w);if(!q)return'';const {money,compact,esc}=M();const st=!q.started?`Starts ${dFmt(q.p.s)}`:q.done?'Completed':q.behind>0.5?`Behind ${compact(q.behind)}`:'On track';const cls=q.behind>0.5?'exp':q.started?'inc':'';
+ return`<div class="pxplan"><div class="pxph"><span>${FREQ[q.p.f||'m'][0]} ${compact(q.p.a)} · ends ${dFmtY(q.end)}</span><b class="${cls}">${st}</b></div><div class="pxbar"><i style="--w:${(q.fp*100).toFixed(1)}%"></i></div><div class="pxls"><span>Paid ${compact(q.paid)} of ${compact(q.total)}</span><span>${Math.min(q.due,q.cnt)} of ${q.cnt} due</span>${q.next?`<span>Next ${dFmt(q.next)}</span>`:''}</div></div>`}
+function planForm(w){const {money,compact,esc}=M();const q=wplan(w),p=w.plan||{};const ds=p.s?new Date(p.s):new Date();const iso=`${ds.getFullYear()}-${String(ds.getMonth()+1).padStart(2,'0')}-${String(ds.getDate()).padStart(2,'0')}`;
+ const yrs=p.n&&p.n%12===0;const sched=q?q.dates.slice(Math.max(0,q.due-2),q.due+6).map(d=>{const k=q.dates.indexOf(d);const covered=q.paid>=(k+1)*q.p.a-.5;const past=d<=Date.now();return`<div class="row pxsr"><div class="m"><b>${dFmtY(d)}</b><span>Payment ${k+1} of ${q.cnt}</span></div><div class="r ${past?(covered?'inc':'exp'):''}">${past?(covered?'Paid':'Missed'):compact(q.p.a)}</div></div>`}).join(''):'';
+ return`<div class="lbl" style="margin-top:20px"><span>Savings plan</span></div>${q?`<div class="g card pxsum"><div class="pxst">${stat('Paid so far',compact(q.paid),'inc')}${stat('Left to pay',compact(q.left))}${stat('At the end',compact(q.atEnd))}</div><p class="sm" style="margin-top:10px;line-height:1.5">${q.done?'This plan has finished.':`If you keep paying ${compact(q.p.a)} ${FREQ[q.p.f||'m'][0].toLowerCase()}, you will have put in <b>${money(q.atEnd,w.cur)}</b> by ${dFmtY(q.end)} (${q.days} days away), before any profit or interest.`}${q.behind>0.5?` You are ${money(q.behind,w.cur)} behind schedule. Pay that to catch up and reach ${money(q.total,w.cur)}.`:q.ahead>0.5?` You are ${money(q.ahead,w.cur)} ahead of schedule.`:''}</p>${sched?`<div class="pxsch">${sched}</div>`:''}</div>`:'<p class="sm" style="margin:0 4px 10px;line-height:1.5">Add when it started, how long it runs and how much you pay. MoneyTrack works out what is left and what you will have at the end.</p>'}
+  <div class="pxfm"><label>Started<input class="field" type="date" id="pps" value="${iso}"></label><label>Tenure<div class="pxtn"><input class="field" id="ppn" inputmode="decimal" placeholder="e.g. 3" value="${p.n?(yrs?p.n/12:p.n):''}"><select class="field" id="ppu"><option value="y" ${yrs||!p.n?'selected':''}>Years</option><option value="m" ${p.n&&!yrs?'selected':''}>Months</option></select></div></label></div>
+  <div class="seg" id="ppf" style="margin-top:12px">${Object.entries(FREQ).map(([k,v])=>`<button class="${(p.f||'m')===k?'on':''}" data-f="${k}">${v[0]}</button>`).join('')}</div>
+  <div class="lbl" style="margin-top:12px"><span>Amount per payment</span></div><input class="field" id="ppa" inputmode="decimal" placeholder="0.00" value="${p.a||''}">
+  <button class="btn acc" id="pps2" style="margin-top:12px">${q?'Update plan':'Save plan'}</button>${q?`<button class="btn soft" id="ppx" style="margin-top:8px">Remove plan</button>`:''}`}
+function planBind(sh,w){if(!sh||!sh.querySelector('#pps2'))return;const {dirty,closeSheet,render,toast}=M();let f=(w.plan&&w.plan.f)||'m';
+ sh.querySelector('#ppf').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;f=b.dataset.f;sh.querySelectorAll('#ppf button').forEach(x=>x.classList.toggle('on',x===b))};
+ sh.querySelector('#pps2').onclick=()=>{const a=parseFloat(sh.querySelector('#ppa').value),n0=parseFloat(sh.querySelector('#ppn').value),u=sh.querySelector('#ppu').value,ds=sh.querySelector('#pps').value;
+  const n=Math.round(u==='y'?n0*12:n0);if(!(a>0)||!(n>0)||!ds){toast('Add the start date, tenure and amount');return}const [y,m,d]=ds.split('-').map(Number);
+  if(n<(FREQ[f][1])){toast('Tenure is shorter than one payment period');return}
+  w.plan={s:new Date(y,m-1,d).getTime(),n,f,a:Math.round(a*100)/100};dirty();closeSheet();render();toast('Savings plan saved')};
+ const x=sh.querySelector('#ppx');if(x)x.onclick=()=>{delete w.plan;dirty();closeSheet();render();toast('Plan removed')}}
+function dueCard(){const {P,rc,card,money,compact,esc,ico}=M();if(!rc())return'';const now=Date.now(),lim=now+45*D1;const L=[];
+ for(const w of P().wallets){const q=wplan(w);if(!q||q.done)continue;if(q.behind>0.5)L.push({w,t:now,a:q.behind,late:1,q});if(q.next&&q.next<=lim)L.push({w,t:q.next,a:q.p.a,q})}
+ const withPlan=P().wallets.filter(w=>w.plan).length;if(!withPlan)return card('Savings plans','<p class="sm" style="line-height:1.5">Open a savings card and add a plan: start date, tenure and monthly or annual payments. You will see what is left and what you will have at the end.</p>',{i:2});
+ L.sort((a,b)=>a.t-b.t);const tot=sum(P().wallets.map(w=>{const q=wplan(w);return q?q.paid:0})),commit=sum(P().wallets.map(w=>{const q=wplan(w);return q?q.total:0})),left=sum(P().wallets.map(w=>{const q=wplan(w);return q?q.left:0}));
+ return`<section class="g card rise" style="--i:2"><div class="lbl"><span class="t">Savings plans</span></div><div class="pxst">${stat('Paid in',compact(tot),'inc')}${stat('Left to pay',compact(left))}${stat('Total plan',compact(commit))}</div>${L.length?`<div class="lbl" style="margin-top:14px"><span>Coming up</span></div>`+L.slice(0,6).map(u=>`<button class="row" data-act="pxpay" data-id="${u.w.id}" data-a="${u.a}"><div class="tile" style="--c:${u.late?'var(--exp)':'var(--a1)'};width:40px;height:40px;border-radius:14px">${ico('plus',16)}</div><div class="m"><b>${esc(u.w.name)}</b><span>${u.late?'Catch up now':dFmt(u.t)+' · in '+Math.max(0,Math.ceil((u.t-now)/D1))+' days'}</span></div><div class="r ${u.late?'exp':''}">${money(u.a,u.w.cur)}</div></button>`).join(''):'<p class="sm" style="margin-top:10px">Nothing due in the next 45 days.</p>'}</section>`}
+
 /* ---------- registry and events ---------- */
 const views={cash:vCash,loans:vLoans,compare:vCompare,find:vFind,worth:vWorth,planner:vPlanner};
 const post={cash:bindCash,planner:bindPlanner};
@@ -238,7 +270,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  case'pxfk':FD.k=v;m.render();break;case'pxfr':FD.r=v;m.render();break;
  case'pxsall':if(FD.sel.size)FD.sel.clear();else fdList().slice(0,150).forEach(t=>FD.sel.add(t.id));fdUpdate();break;
  case'pxbcat':bulkCat();break;case'pxbmemo':bulkMemo();break;case'pxbw':bulkWallet();break;case'pxbdel':bulkDel();break;
- case'pxnew':openNewPlan(v,b.dataset.t);break}});
+ case'pxnew':openNewPlan(v,b.dataset.t);break;
+ case'pxpay':m.openAdd(null,{w:b.dataset.id,k:'i',amt:+b.dataset.a});break}});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='pxq'){FD.q=t.value;FD.sel.clear();fdUpdate()}else if(t.id==='pxmin'){FD.min=t.value;FD.sel.clear();fdUpdate()}else if(t.id==='pxmax'){FD.max=t.value;FD.sel.clear();fdUpdate()}});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='pxc'){FD.c=t.value;FD.sel.clear();fdUpdate()}else if(t.id==='pxw'){FD.w=t.value;FD.sel.clear();fdUpdate()}
  else if(t.matches&&t.matches('.pxfr input')){if(t.checked)FD.sel.add(t.dataset.id);else FD.sel.delete(t.dataset.id);t.closest('.pxfr').classList.toggle('on',t.checked);const b=document.querySelector('#pxbk');if(b)b.innerHTML=fdBar();const sa=document.querySelector('[data-act=pxsall]');if(sa)sa.textContent=FD.sel.size?'Clear':'Select all'}});
@@ -248,5 +281,5 @@ document.addEventListener('change',e=>{const t=e.target;if(t.id==='pxc'){FD.c=t.
  ['pointerup','pointercancel','pointerleave'].forEach(n=>document.addEventListener(n,e=>{document.querySelectorAll(SEL).forEach(reset)},true));
  document.addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('.row,.stile,.srow,.btn,.chip,.pxfr');if(!t||t.matches('.pcard'))return;const r=t.getBoundingClientRect(),d=Math.max(r.width,r.height)*2.2,s=document.createElement('i');s.className='pxink';s.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;t.appendChild(s);setTimeout(()=>s.remove(),600)},{passive:true});
  let ly=0;addEventListener('scroll',()=>{const y=document.querySelector('#app')?document.querySelector('#app').scrollTop:0;document.querySelectorAll('.aura i').forEach((a,i)=>a.style.transform=`translateY(${(-y*.06*(i+1)).toFixed(1)}px)`)},{capture:true,passive:true})})();
-window.__px={views,after,cash,tools,settings,cycle:pxCyc,ledger,safe,forecast,upcoming,baseline,incClass,lkey};
+window.__px={planMini,planForm,planBind,dueCard,wplan,views,after,cash,tools,settings,cycle:pxCyc,ledger,safe,forecast,upcoming,baseline,incClass,lkey};
 })();

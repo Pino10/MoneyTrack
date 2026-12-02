@@ -792,3 +792,7 @@ body{font-variant-numeric:tabular-nums}
 .r.inc,.inc{text-shadow:0 0 18px color-mix(in srgb,var(--inc) 35%,transparent)}
 .sheet{transition-timing-function:cubic-bezier(.2,1.1,.3,1)}
 .aura i{transition:transform .6s ease-out}
+.pxplan{margin:10px 6px 0;padding:12px 14px;border-radius:18px;background:var(--chip)}.pxph{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:600;color:var(--mut)}.pxph b{font-weight:800;white-space:nowrap}.pxplan .pxbar{margin:10px 0 8px}
+.pxfm{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pxfm label{font-size:12px;font-weight:650;color:var(--mut);display:block}.pxfm .field{margin-top:6px}.pxtn{display:grid;grid-template-columns:1fr 1.1fr;gap:6px}.pxtn .field{margin-top:6px}
+.pxsum{margin-bottom:12px}.pxsch{margin-top:8px}.pxsr{padding:8px 0}.pxsr .r{font-weight:750}
+.pxst b{font-size:13.5px}
