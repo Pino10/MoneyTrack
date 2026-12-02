@@ -9,7 +9,7 @@ const DOW=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const SYM={GHS:'GH₵',USD:'$',EUR:'€',GBP:'£',NGN:'₦',KES:'KSh',ZAR:'R',UGX:'USh',TZS:'TSh',XOF:'CFA',CAD:'C$',INR:'₹'};
 const CURS=Object.keys(SYM);
 const PAL=['#3b82f6','#8b5cf6','#10b981','#f59e0b','#ec4899','#06b6d4','#f97316','#6366f1','#84cc16','#ef4444'];
-const COLORS={SV:'#6366f1',BP:'#8b5cf6',SC:'#d946ef',GR:'#f59e0b',EO:'#f97316',FG:'#ec4899',DL:'#ef4444',HB:'#06b6d4',TR:'#22c55e',DS:'#3b82f6',HI:'#14b8a6',LE:'#0ea5e9',MM:'#64748b',FC:'#94a3b8',SB:'#10b981',AS:'#38bdf8',SI:'#0ea5e9',GC:'#fb7185',LR:'#a78bfa',OI:'#a3a3a3',FS:'#10b981',SF:'#f59e0b',HR:'#6366f1',ST:'#14b8a6',IV:'#ec4899',OD:'#84cc16',WD:'#ef4444',PN:'#94a3b8',TX:'#8e8e93',AD:'#8e8e93'};
+const COLORS={RN:'#0891b2',CH:'#a855f7',GB:'#f43f5e',GM:'#2dd4bf',WB:'#78716c',SV:'#6366f1',BP:'#8b5cf6',SC:'#d946ef',GR:'#f59e0b',EO:'#f97316',FG:'#ec4899',DL:'#ef4444',HB:'#06b6d4',TR:'#22c55e',DS:'#3b82f6',HI:'#14b8a6',LE:'#0ea5e9',MM:'#64748b',FC:'#94a3b8',SB:'#10b981',AS:'#38bdf8',SI:'#0ea5e9',GC:'#fb7185',LR:'#a78bfa',OI:'#a3a3a3',FS:'#10b981',SF:'#f59e0b',HR:'#6366f1',ST:'#14b8a6',IV:'#ec4899',OD:'#84cc16',WD:'#ef4444',PN:'#94a3b8',TX:'#8e8e93',AD:'#8e8e93'};
 const mk=(a)=>a.map(x=>({code:x[0],name:x[1],inc:!!x[2]}));
 const DAILY_CATS=mk([['SV','Savings'],['BP','Big Purchases'],['SC','Shopping and Care'],['GR','Groceries and Home'],['EO','Eating Out and Fun'],['FG','Family and Giving'],['DL','Debt and Loans'],['HB','Home and Bills'],['TR','Transport and Travel'],['DS','Data and Subscriptions'],['HI','Health and Insurance'],['LE','Learning and Education'],['MM','Money Moves'],['FC','Fees and Charges'],['SB','Salary and Bonuses',1],['AS','Allowances and Coupons',1],['SI','Side Income',1],['GC','Gifts and Contributions',1],['LR','Loans Received',1],['OI','Other Income',1]]);
 const RECORDS_CATS=mk([['WD','Withdrawals'],['PN','Penalties and Charges'],['FS','Future Savings',1],['SF','School Fees',1],['HR','House Rent',1],['ST','Short Term Savings',1],['IV','Investments',1],['OD','Other Deposits',1]]);
@@ -59,7 +59,7 @@ del:'<path d="M21 5H9l-6 7 6 7h12z"/><path d="M13 9.5l4 5M17 9.5l-4 5"/>'
 const ico=(n,s=22)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[n]||''}</svg>`;
 const WTYPES=[['bank','Bank account'],['card','Card'],['mobileMoney','Mobile money'],['cash','Cash at hand'],['savings','Savings'],['invest','Investment']];
 const DAY=864e5;
-const VER='10.7';
+const VER='10.8';
 const SXB=`<button class="sx" data-close aria-label="Close">${ico('x',18)}</button>`;
 const VW=()=>P().wallets.filter(w=>!w.hidden);
 
@@ -293,7 +293,7 @@ function placeCards(r,exp,d){const inR=P().txns.filter(t=>t.t>=r.from&&t.t<r.to&
  card('Biggest entries',big.length?big.map(t=>txRow(t,bm)).join(''):'<p class="sm">Nothing yet.</p>',{i:12})}
 /* ---------- category library, colours ---------- */
 Object.assign(COLORS,{FD:'#f97316',RT:'#6366f1',PH:'#0ea5e9',CL:'#d946ef',FU:'#eab308',GY:'#22c55e',PT:'#a16207',KD:'#fb7185',GF:'#f43f5e',TV:'#8b5cf6',UT:'#06b6d4',IN:'#14b8a6',FL:'#f59e0b',IT:'#10b981',RF:'#38bdf8',PO:'#a78bfa'});
-const CATLIB=()=>DAILY_CATS.concat(mk([['FD','Food and Dining'],['RT','Rent'],['PH','Phone and Airtime'],['CL','Clothing'],['FU','Fuel'],['GY','Gym and Sport'],['PT','Pets'],['KD','Kids and School'],['GF','Gifts'],['TV','Entertainment'],['UT','Utilities'],['IN','Insurance'],['FL','Freelance',1],['IT','Interest and Dividends',1],['RF','Refunds',1],['PO','Pocket Money',1]]));
+const CATLIB=()=>DAILY_CATS.concat(mk([['FD','Food and Dining'],['RT','Rent'],['PH','Phone and Airtime'],['CL','Clothing'],['FU','Fuel'],['GY','Gym and Sport'],['PT','Pets'],['KD','Kids and School'],['GF','Gifts'],['TV','Entertainment'],['UT','Utilities'],['IN','Insurance'],['FL','Freelance',1],['IT','Interest and Dividends',1],['RF','Refunds',1],['PO','Pocket Money',1],['CH','Church and Offertory'],['GB','Gifts and Birthdays'],['GM','Grooming and Haircuts'],['WB','Work and Business']]));
 const PACKS=[['Essentials','Everyday life',['GR','HB','TR','DS','HI','EO','SC','FG','SV','LE']],['Student','Light and simple',['FD','TR','PH','LE','SC','EO','SV','GF','DS']],['Family','Home and kids',['GR','HB','KD','TR','HI','FG','SC','EO','SV','UT','IN']],['Freelancer','Work and life',['HB','RT','PH','DS','TR','FD','HI','LE','SV','FC','IN']],['Everything','Every category',null]];
 function ensureColors(){for(const p of S.profiles)for(const c of p.cats)if(!COLORS[c.code]){let h=0;for(const ch of c.code)h=(h*31+ch.charCodeAt(0))>>>0;COLORS[c.code]=PAL[h%PAL.length]}}
 
